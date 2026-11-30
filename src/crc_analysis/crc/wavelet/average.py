@@ -116,3 +116,48 @@ def calculate_average(
     details["coi_valid_fraction"] = float(np.mean(coi_valid))
 
     return energy_crc, avg_crc_hf, avg_wct_hf, details
+
+
+def calculate_ridge(
+    crc: np.ndarray,
+    freqs: np.ndarray,
+    coi: np.ndarray | None,
+    resp_freq_band: tuple[float, float],
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return full-grid ridge row indices and mean CRC at each frequency.
+
+    Each time column contributes its strongest finite in-band bin if its CRC
+    reaches 15% of the full map's finite maximum. Missing indices are NaN.
+    The cone of influence is shown separately on the plot.
+    """
+    crc = np.asarray(crc, dtype=float)
+    freqs = np.asarray(freqs, dtype=float)
+    band = np.asarray(resp_freq_band, dtype=float)
+    if crc.ndim != 2 or freqs.shape != (crc.shape[0],):
+        raise ValueError("Expected a 2-D CRC map with one frequency per row.")
+    if not np.isfinite(freqs).all() or np.any(freqs <= 0):
+        raise ValueError("freqs must contain finite positive values.")
+    if band.shape != (2,) or not np.isfinite(band).all() or not 0 <= band[0] < band[1]:
+        raise ValueError("resp_freq_band must contain two finite increasing bounds in Hz.")
+    if coi is not None and np.size(coi) != crc.shape[1]:
+        raise ValueError("coi must have one value per time point in crc.")
+
+    finite = np.isfinite(crc)
+    counts = finite.sum(axis=1)
+    energy_crc = np.divide(
+        np.sum(crc, axis=1, where=finite),
+        counts,
+        out=np.full(freqs.size, np.nan),
+        where=counts > 0,
+    )
+    ridge_indices = np.full(crc.shape[1], np.nan)
+    band_rows = np.flatnonzero((freqs >= band[0]) & (freqs <= band[1]))
+    if band_rows.size and finite.any():
+        threshold = 0.1 * np.max(crc, where=finite, initial=-np.inf)
+        band_crc = np.where(finite[band_rows], crc[band_rows], -np.inf)
+        peak_rows = band_crc.argmax(axis=0)
+        peak_values = band_crc[peak_rows, np.arange(crc.shape[1])]
+        keep = peak_values >= threshold
+        ridge_indices[keep] = band_rows[peak_rows[keep]]
+
+    return ridge_indices, energy_crc
