@@ -1,6 +1,6 @@
 from .crc_calculate import calculate_crc
 from .phase import calculate_phase
-from .average import calculate_average
+from .average import calculate_average, calculate_ridge
 
 __all__ = [
     "calculate_crc",

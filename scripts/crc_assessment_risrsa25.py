@@ -6,12 +6,12 @@ from matplotlib.figure import Figure
 from crc_analysis.pipelines_risrsa25 import crc_assessment_risrsa25
 
 EXPERIMENT_NAME = "RIS RSA 25"
-SESSION_NAME = "p22"
+SESSION_NAME = "p8"
 CONDITION_NAME = "t1"
 
 FS_NEW = 4  # Uniform output rate for EDR, RR, and wavelet inputs.
 RESP_FREQ = 0.2  # Protocol respiratory-frequency reference in Hz.
-RESP_BAND = (0.05, 0.7)
+RESP_BAND = (0.05, 0.6)
 
 OUTPUT_FOLDER = Path("output_RISRSA25")
 OUTPUT_FOLDER.mkdir(exist_ok=True)
@@ -55,9 +55,8 @@ def main () -> None:
     print(" - CRC result keys:", results["crc_results"].keys())
     print(" - CRC shape", results["crc_results"]["CRC"].shape)
     print(" - Energy CRC shape:", results["energy_crc"].shape)
-    print(" - Average CRC (HF):", results["avg_crc_hf"].shape)
-    print(" - Details keys:", results["crc_details"].keys())
-    print(" - HF band:", results["crc_details"]["hf_band"])
+    print(" - CRC Ridge shape:", results["crc_ridge"].shape)
+    print(" - Respiratory band:", results["resp_freq_band"])
     print(" - tau shape; ", results["tau_score"].shape)
     print(" - DI shape: ", results["di_score"].shape)
     _save_fig(results["fig_crc"], f"CRC_session{SESSION_NAME}.png")
