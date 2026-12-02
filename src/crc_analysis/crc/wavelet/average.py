@@ -1,6 +1,9 @@
 import numpy as np
 
 
+PACED_BAND_HALF_WIDTH_HZ = 0.03
+
+
 def calculate_average(
     crc: np.ndarray,
     wct: np.ndarray,
@@ -169,7 +172,7 @@ def calculate_median_respfreq(
     time_edr: np.ndarray,
     resp_freq: np.ndarray,
 ) -> np.ndarray:
-    """Return the median CRC within ±0.1 Hz of each minute's breathing target.
+    """Return the median CRC in the paced band around each minute's breathing target.
 
     Supply one target in Hz per minute, e.g. np.arange(6, 19, 2) / 60.
     time_edr is in seconds relative to protocol onset. Each output sample
@@ -190,7 +193,9 @@ def calculate_median_respfreq(
     median_crc = np.full(time_edr.shape, np.nan)
     for minute, target_hz in enumerate(resp_freq):
         columns = (time_edr >= 60 * minute) & (time_edr < 60 * (minute + 1))
-        rows = (freqs >= target_hz - 0.1) & (freqs <= target_hz + 0.1)
+        rows = (freqs >= target_hz - PACED_BAND_HALF_WIDTH_HZ) & (
+            freqs <= target_hz + PACED_BAND_HALF_WIDTH_HZ
+        )
         if columns.any() and rows.any():
             values = np.ma.masked_invalid(crc[np.ix_(rows, columns)])
             median_crc[columns] = np.ma.median(values, axis=0).filled(np.nan)
