@@ -14,7 +14,7 @@ def crc_assessment_risrsa25(
     condition_name: str,
     fs_new: float,
     resp_band: Tuple[float, float],
-    resp_freq: float,
+    resp_freqs_band: list,
     do_plot: bool = False,
 ):
     """Run the validated ECG-to-CRC pipeline for one session and condition.
@@ -33,8 +33,8 @@ def crc_assessment_risrsa25(
         Uniform output sampling rate for EDR, RR, and wavelet inputs.
     resp_band
         Physiological respiration band used by EDR extraction.
-    resp_freq
-        Expected respiration frequency used to define the CRC HF summary.
+    resp_freqs_band
+        Paced breathing targets in Hz, one per protocol minute.
     do_plot
         Whether to construct diagnostic figures.
 
@@ -80,6 +80,12 @@ def crc_assessment_risrsa25(
         coi=crc_results["coi"],
         resp_freq_band=resp_band,
     )
+    median_crc_resp = crc_wavelet.calculate_median_respfreq(
+        crc= crc_results["CRC"],
+        freqs=crc_results["freqs"],
+        time_edr=time_edr,
+        resp_freq=resp_freqs_band
+    )
     tau_score, di_score = crc_wavelet.calculate_phase(
         CRC=crc_results["CRC"],
         awct=crc_results["phase"],
@@ -102,6 +108,8 @@ def crc_assessment_risrsa25(
             resp_band=resp_band,
             coi=crc_results["coi"],
             ridge=ridge_crc,
+            median_crc_resp=median_crc_resp,
+            resp_freqs_band=resp_freqs_band,
             energy_crc=energy_crc,
             session_name=session_name,
         )
@@ -126,6 +134,7 @@ def crc_assessment_risrsa25(
         "crc_results": crc_results,
         "energy_crc": energy_crc,
         "crc_ridge": ridge_crc,
+        "median_crc_resp": median_crc_resp,
         "resp_freq_band": resp_band,
         "tau_score": tau_score,
         "di_score": di_score,

@@ -1,7 +1,7 @@
 import numpy as np
 
 
-PACED_BAND_HALF_WIDTH_HZ = 0.03
+PACED_BAND_HALF_WIDTH_HZ = 0.04
 
 
 def calculate_average(

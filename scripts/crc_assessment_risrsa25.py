@@ -12,6 +12,7 @@ CONDITION_NAME = "t1"
 FS_NEW = 4  # Uniform output rate for EDR, RR, and wavelet inputs.
 RESP_FREQ = 0.2  # Protocol respiratory-frequency reference in Hz.
 RESP_BAND = (0.05, 0.6)
+RESP_FREQS_BAND_EXPERIMENTAL = [bpm / 60 for bpm in range(6, 19, 2)]  # Hz
 
 OUTPUT_FOLDER = Path("output_RISRSA25")
 OUTPUT_FOLDER.mkdir(exist_ok=True)
@@ -38,7 +39,7 @@ def main () -> None:
         condition_name=CONDITION_NAME,
         fs_new=FS_NEW,
         resp_band=RESP_BAND,
-        resp_freq=RESP_FREQ,
+        resp_freqs_band= RESP_FREQS_BAND_EXPERIMENTAL,
         do_plot=True,
     )
     print("\nFiltered data shape:", results["filtered_data"].shape)
@@ -56,6 +57,7 @@ def main () -> None:
     print(" - CRC shape", results["crc_results"]["CRC"].shape)
     print(" - Energy CRC shape:", results["energy_crc"].shape)
     print(" - CRC Ridge shape:", results["crc_ridge"].shape)
+    print(" - median CRC on frequencies band:", results["median_crc_resp"].shape)
     print(" - Respiratory band:", results["resp_freq_band"])
     print(" - tau shape; ", results["tau_score"].shape)
     print(" - DI shape: ", results["di_score"].shape)
