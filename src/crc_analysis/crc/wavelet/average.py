@@ -161,3 +161,37 @@ def calculate_ridge(
         ridge_indices[keep] = band_rows[peak_rows[keep]]
 
     return ridge_indices, energy_crc
+
+
+def calculate_median_respfreq(
+    crc: np.ndarray,
+    freqs: np.ndarray,
+    time_edr: np.ndarray,
+    resp_freq: np.ndarray,
+) -> np.ndarray:
+    """Return the median CRC within ±0.1 Hz of each minute's breathing target.
+
+    Supply one target in Hz per minute, e.g. np.arange(6, 19, 2) / 60.
+    time_edr is in seconds relative to protocol onset. Each output sample
+    summarizes the finite in-band frequency bins in its own CRC column.
+    Samples outside the schedule or without finite in-band CRC receive NaN.
+    """
+    crc = np.asarray(crc, dtype=float)
+    freqs = np.asarray(freqs, dtype=float)
+    time_edr = np.asarray(time_edr, dtype=float)
+    resp_freq = np.asarray(resp_freq, dtype=float)
+    if freqs.ndim != 1 or time_edr.ndim != 1 or crc.shape != (freqs.size, time_edr.size):
+        raise ValueError("Expected one CRC row per frequency and one column per timestamp.")
+    if not np.isfinite(freqs).all() or not np.isfinite(time_edr).all():
+        raise ValueError("freqs and time_edr must be finite.")
+    if resp_freq.ndim != 1 or not resp_freq.size or not np.all(np.isfinite(resp_freq) & (resp_freq > 0)):
+        raise ValueError("resp_freq must contain one positive finite target in Hz per minute.")
+
+    median_crc = np.full(time_edr.shape, np.nan)
+    for minute, target_hz in enumerate(resp_freq):
+        columns = (time_edr >= 60 * minute) & (time_edr < 60 * (minute + 1))
+        rows = (freqs >= target_hz - 0.1) & (freqs <= target_hz + 0.1)
+        if columns.any() and rows.any():
+            values = np.ma.masked_invalid(crc[np.ix_(rows, columns)])
+            median_crc[columns] = np.ma.median(values, axis=0).filled(np.nan)
+    return median_crc
