@@ -1,6 +1,9 @@
 import numpy as np
 
 
+PACED_BAND_HALF_WIDTH_HZ = 0.04
+
+
 def calculate_average(
     crc: np.ndarray,
     wct: np.ndarray,
@@ -116,3 +119,84 @@ def calculate_average(
     details["coi_valid_fraction"] = float(np.mean(coi_valid))
 
     return energy_crc, avg_crc_hf, avg_wct_hf, details
+
+
+def calculate_ridge(
+    crc: np.ndarray,
+    freqs: np.ndarray,
+    coi: np.ndarray | None,
+    resp_freq_band: tuple[float, float],
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return full-grid ridge row indices and mean CRC at each frequency.
+
+    Each time column contributes its strongest finite in-band bin if its CRC
+    reaches 15% of the full map's finite maximum. Missing indices are NaN.
+    The cone of influence is shown separately on the plot.
+    """
+    crc = np.asarray(crc, dtype=float)
+    freqs = np.asarray(freqs, dtype=float)
+    band = np.asarray(resp_freq_band, dtype=float)
+    if crc.ndim != 2 or freqs.shape != (crc.shape[0],):
+        raise ValueError("Expected a 2-D CRC map with one frequency per row.")
+    if not np.isfinite(freqs).all() or np.any(freqs <= 0):
+        raise ValueError("freqs must contain finite positive values.")
+    if band.shape != (2,) or not np.isfinite(band).all() or not 0 <= band[0] < band[1]:
+        raise ValueError("resp_freq_band must contain two finite increasing bounds in Hz.")
+    if coi is not None and np.size(coi) != crc.shape[1]:
+        raise ValueError("coi must have one value per time point in crc.")
+
+    finite = np.isfinite(crc)
+    counts = finite.sum(axis=1)
+    energy_crc = np.divide(
+        np.sum(crc, axis=1, where=finite),
+        counts,
+        out=np.full(freqs.size, np.nan),
+        where=counts > 0,
+    )
+    ridge_indices = np.full(crc.shape[1], np.nan)
+    band_rows = np.flatnonzero((freqs >= band[0]) & (freqs <= band[1]))
+    if band_rows.size and finite.any():
+        threshold = 0.1 * np.max(crc, where=finite, initial=-np.inf)
+        band_crc = np.where(finite[band_rows], crc[band_rows], -np.inf)
+        peak_rows = band_crc.argmax(axis=0)
+        peak_values = band_crc[peak_rows, np.arange(crc.shape[1])]
+        keep = peak_values >= threshold
+        ridge_indices[keep] = band_rows[peak_rows[keep]]
+
+    return ridge_indices, energy_crc
+
+
+def calculate_median_respfreq(
+    crc: np.ndarray,
+    freqs: np.ndarray,
+    time_edr: np.ndarray,
+    resp_freq: np.ndarray,
+) -> np.ndarray:
+    """Return the median CRC in the paced band around each minute's breathing target.
+
+    Supply one target in Hz per minute, e.g. np.arange(6, 19, 2) / 60.
+    time_edr is in seconds relative to protocol onset. Each output sample
+    summarizes the finite in-band frequency bins in its own CRC column.
+    Samples outside the schedule or without finite in-band CRC receive NaN.
+    """
+    crc = np.asarray(crc, dtype=float)
+    freqs = np.asarray(freqs, dtype=float)
+    time_edr = np.asarray(time_edr, dtype=float)
+    resp_freq = np.asarray(resp_freq, dtype=float)
+    if freqs.ndim != 1 or time_edr.ndim != 1 or crc.shape != (freqs.size, time_edr.size):
+        raise ValueError("Expected one CRC row per frequency and one column per timestamp.")
+    if not np.isfinite(freqs).all() or not np.isfinite(time_edr).all():
+        raise ValueError("freqs and time_edr must be finite.")
+    if resp_freq.ndim != 1 or not resp_freq.size or not np.all(np.isfinite(resp_freq) & (resp_freq > 0)):
+        raise ValueError("resp_freq must contain one positive finite target in Hz per minute.")
+
+    median_crc = np.full(time_edr.shape, np.nan)
+    for minute, target_hz in enumerate(resp_freq):
+        columns = (time_edr >= 60 * minute) & (time_edr < 60 * (minute + 1))
+        rows = (freqs >= target_hz - PACED_BAND_HALF_WIDTH_HZ) & (
+            freqs <= target_hz + PACED_BAND_HALF_WIDTH_HZ
+        )
+        if columns.any() and rows.any():
+            values = np.ma.masked_invalid(crc[np.ix_(rows, columns)])
+            median_crc[columns] = np.ma.median(values, axis=0).filled(np.nan)
+    return median_crc

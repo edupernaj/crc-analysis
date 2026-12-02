@@ -1,11 +1,14 @@
 import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
+
+from crc_analysis.crc.wavelet.average import PACED_BAND_HALF_WIDTH_HZ
 
 
 def plot_crc(
     CRC, time_edr, freqs, coi, HF, energy_crc, avg_CRC_HF, session_name
-) -> Figure:
+) -> Figure:    
     """Plot the CRC map, cone of influence, spectrum, and HF summary trace.
 
     Parameters
@@ -158,4 +161,179 @@ def plot_crc(
     cx.set(
         title="c) Median CRC in narrow HF band", xlabel="Time [s]", ylabel="Median CRC"
     )
+    return fig
+
+
+def plot_crc_risrsa25(
+    CRC, time_edr, freqs, resp_band, coi, ridge, energy_crc, session_name,
+    *, median_crc_resp, resp_freqs_band,
+) -> Figure:
+    """Plot the CRC map, cone of influence spectrum, and paced-breathing median CRC.
+
+    Parameters
+    ----------
+    CRC : np.ndarray
+        2D array of CRC values.
+    time_edr : np.ndarray
+        Time vector corresponding to the CRC values.
+    freqs : np.ndarray
+        Array of frequencies corresponding to the CRC values.
+    coi : np.ndarray
+        Cone-of-influence periods in seconds for the wavelet transform.
+    resp_band : tuple
+        Respiratory ridge search band in Hz.
+    energy_crc : np.ndarray
+        Array of energy CRC values for each frequency.
+    median_crc_resp : np.ndarray
+        Median CRC per timestamp within the paced frequency band.
+    resp_freqs_band : sequence of float
+        Paced breathing targets in Hz, one per minute from protocol onset.
+    ridge : np.ndarray
+        Full frequency-row indices, with NaN at rejected time points.
+    session_name : str
+        Session identifier for the plot title.
+
+    Returns
+    -------
+    fig : matplotlib.figure.Figure
+        The generated figure object containing the CRC analysis plots.
+
+    """
+    plt.rcParams.update(
+        {
+            # Figure defaults.
+            "figure.figsize": (12, 4),
+            "figure.dpi": 200,
+            "figure.facecolor": "white",
+            # Font sizes.
+            "font.family": "sans-serif",
+            "font.size": 8,
+            "axes.labelsize": 10,
+            "axes.titlesize": 10,
+            "xtick.labelsize": 8,
+            "ytick.labelsize": 8,
+            "figure.titlesize": 14,
+            # Axes appearance.
+            "axes.linewidth": 0.8,
+            "axes.edgecolor": "0.2",
+            "axes.facecolor": "white",
+            # Grid appearance.
+            "axes.grid": True,
+            "grid.linestyle": (0, (1, 5)),
+            "grid.color": "0.65",
+            "grid.linewidth": 0.6,
+            # Tick direction and sizes.
+            "xtick.direction": "out",
+            "ytick.direction": "out",
+            "xtick.major.size": 4,
+            "ytick.major.size": 4,
+            # Line defaults.
+            "lines.linewidth": 0.7,
+            "lines.color": "0.2",
+            # Figure-saving defaults.
+            "savefig.bbox": "tight",
+        }
+    )
+    mapPos = np.array([0.08, 0.38, 0.7, 0.56])
+    yPos = np.array([0.81, 0.38, 0.14, 0.56])
+    times_change = np.arange(60, 481, 60)
+
+    figprops = dict(figsize=(15, 10), dpi=72)
+    fig = plt.figure(**figprops)
+    levels = 100
+
+    # Main panel: time-frequency CRC strength.
+    ax = plt.axes(mapPos)
+    pcm = ax.contourf(time_edr, freqs, CRC, levels=levels, cmap="viridis")
+    fig.colorbar(
+        pcm,
+        ax=ax,
+        label="CRC",
+        location="left",
+        fraction=0.03,
+        pad=0.065,
+        panchor=False,
+    )
+
+    # The cone of influence marks where edge effects become important.
+    coi_freq = 1 / coi
+    ax.plot(time_edr, coi_freq, "w--", linewidth=2)
+
+    # Smooth each uninterrupted run independently so gaps stay empty.
+    ridge = np.asarray(ridge, dtype=float)
+    valid = np.isfinite(ridge)
+    ridge_hz = np.full(ridge.shape, np.nan)
+    starts, stops = np.flatnonzero(np.diff(valid, prepend=False, append=False)).reshape(-1, 2).T
+    for start, stop in zip(starts, stops):
+        rows = ridge[start:stop].astype(int)
+        ridge_hz[start:stop] = gaussian_filter1d(np.asarray(freqs, dtype=float)[rows], sigma=7)
+    ax.plot(time_edr, ridge_hz, "g.-", markersize=2, linewidth=2, label="CRC ridge")
+
+    ax.axhline(resp_band[0], color="white", linestyle="--", label="Respiratory frequencies band")
+    ax.axhline(resp_band[1], color="white", linestyle="--", label="Respiratory frequencies band")
+    ax.annotate(
+        "Respiratory frequency band",
+        xy=(time_edr[-1] - 60, resp_band[1] - 0.015),
+        xytext=(time_edr[-1] - 60, resp_band[1] - 0.015),
+        color="white",
+    )
+
+    # Hatch the unreliable edge region so it is not over-interpreted.
+    ax.fill_between(time_edr, 0, coi_freq, color="white", alpha=0.3, hatch="x")
+
+    for i in times_change:
+        ax.axvline(i, color="white", linestyle="--")
+        if (i / 60) % 2 == 1:
+            ax.annotate(
+                "no pain", xy=(i - 8, freqs.max() - 0.055), rotation=90, color="white"
+            )
+        else:
+            ax.annotate(
+                "pain", xy=(i - 8, freqs.max() - 0.03), rotation=90, color="white"
+            )
+    ax.set(
+        title=f"a) Cardiorespiratory coupling through wavelet analysis - Session {session_name}",
+        ylabel="Frequency [Hz]",
+        ylim=(min(freqs), max(freqs)),
+        xlim=(min(time_edr), max(time_edr)),
+    )
+    ax.yaxis.set_major_locator(plt.MultipleLocator(0.05))
+    ax.xaxis.set_major_locator(plt.MultipleLocator(50))
+    ax.xaxis.set_minor_locator(plt.MultipleLocator(10))
+
+    # Secondary panel: frequency-wise mean CRC energy.
+    bx = plt.axes(yPos, sharey=ax)
+    bx.plot(energy_crc, freqs, label="Energy of CRC")
+    bx.axhline(resp_band[0], color="black", linestyle="--", label="Narrow HF band")
+    bx.axhline(resp_band[1], color="black", linestyle="--")
+    bx.annotate(
+        "Narrow HF band",
+        xy=(energy_crc.max() - 25, resp_band[1] - 0.015),
+        xytext=(energy_crc.max() - 25, resp_band[1] - 0.015),
+        color="black",
+    )
+    bx.set(title="b) Median CRC across frequencies", xlabel="Median CRC")
+
+    # Align the median trace with the map after the colorbar has taken its space.
+    map_bounds = ax.get_position()
+    cx = fig.add_axes([map_bounds.x0, 0.08, map_bounds.width, 0.22], sharex=ax)
+    cx.plot(time_edr, median_crc_resp, color="firebrick", label="Median CRC")
+    cx.set(title=f"c) Median CRC within ±{PACED_BAND_HALF_WIDTH_HZ:g} Hz of the paced breathing rate",
+           xlabel="Time [s]", ylabel="Median CRC")
+    xmin, xmax = ax.get_xlim()
+    for minute, target_hz in enumerate(resp_freqs_band):
+        start = 60 * minute
+        stop = start + 60
+        if xmin < stop < xmax:
+            cx.axvline(stop, color="0.4", linestyle="--")
+        left, right = max(start, xmin), min(stop, xmax)
+        if left < right:
+            ax.hlines(
+                [target_hz - PACED_BAND_HALF_WIDTH_HZ, target_hz + PACED_BAND_HALF_WIDTH_HZ],
+                left, right, colors="cyan", linestyles="--", linewidth=1.5,
+                label="Paced breathing band",
+            )
+            cx.text((left + right) / 2, 0.96, f"{target_hz * 60:g} br/min",
+                    transform=cx.get_xaxis_transform(), ha="center", va="top",
+                    bbox=dict(facecolor="white", edgecolor="none", alpha=0.8, pad=1))
     return fig
