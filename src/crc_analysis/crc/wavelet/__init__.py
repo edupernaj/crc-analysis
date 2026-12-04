@@ -7,4 +7,5 @@ __all__ = [
     "calculate_phase",
     "calculate_average",
     "calculate_median_respfreq",
+    "calculate_ridge"
 ]

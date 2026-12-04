@@ -3,7 +3,6 @@
 from pathlib import Path
 
 from matplotlib import pyplot as plt
-from matplotlib.figure import Figure
 import pandas as pd
 
 from crc_analysis.pipelines_risrsa25 import crc_assessment_risrsa25

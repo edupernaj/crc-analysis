@@ -614,10 +614,9 @@ def main() -> None:
         experiment_name=EXPERIMENT_NAME,
         output_path=output_path,
         segment_duration_s=SEGMENT_DURATION,
+        resp_band=RESP_BAND,
         minimum_valid_fraction=MIN_VALID_FRACTION,
         transition_buffer_s=TRANSITION_BUFFER_SECONDS,
-        resp_band=RESP_BAND,
-        transition_buffer_s=BUFFER,
     )
 
 
