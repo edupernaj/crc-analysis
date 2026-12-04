@@ -181,9 +181,9 @@ def main() -> None:
                 continue
 
     failure_path = RESULTS_FOLDER / "processing_failures_all_conditions.csv"
-    pd.DataFrame(failures, columns=["session_id", "condition", "error_type", "error"]).to_csv(
-        failure_path, index=False
-    )
+    pd.DataFrame(
+        failures, columns=["session_id", "condition", "error_type", "error"]
+    ).to_csv(failure_path, index=False)
 
     # Write the combined result only if at least one recording succeeded.
     if not all_results:
@@ -194,8 +194,6 @@ def main() -> None:
     combined = pd.concat(all_results, ignore_index=True)
     combined_path = RESULTS_FOLDER / "all_crc_results.csv"
     combined.to_csv(combined_path, index=False)
-
-    
 
     print()
     print("=" * 80)

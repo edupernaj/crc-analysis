@@ -141,7 +141,9 @@ def calculate_ridge(
     if not np.isfinite(freqs).all() or np.any(freqs <= 0):
         raise ValueError("freqs must contain finite positive values.")
     if band.shape != (2,) or not np.isfinite(band).all() or not 0 <= band[0] < band[1]:
-        raise ValueError("resp_freq_band must contain two finite increasing bounds in Hz.")
+        raise ValueError(
+            "resp_freq_band must contain two finite increasing bounds in Hz."
+        )
     if coi is not None and np.size(coi) != crc.shape[1]:
         raise ValueError("coi must have one value per time point in crc.")
 
@@ -183,12 +185,24 @@ def calculate_median_respfreq(
     freqs = np.asarray(freqs, dtype=float)
     time_edr = np.asarray(time_edr, dtype=float)
     resp_freq = np.asarray(resp_freq, dtype=float)
-    if freqs.ndim != 1 or time_edr.ndim != 1 or crc.shape != (freqs.size, time_edr.size):
-        raise ValueError("Expected one CRC row per frequency and one column per timestamp.")
+    if (
+        freqs.ndim != 1
+        or time_edr.ndim != 1
+        or crc.shape != (freqs.size, time_edr.size)
+    ):
+        raise ValueError(
+            "Expected one CRC row per frequency and one column per timestamp."
+        )
     if not np.isfinite(freqs).all() or not np.isfinite(time_edr).all():
         raise ValueError("freqs and time_edr must be finite.")
-    if resp_freq.ndim != 1 or not resp_freq.size or not np.all(np.isfinite(resp_freq) & (resp_freq > 0)):
-        raise ValueError("resp_freq must contain one positive finite target in Hz per minute.")
+    if (
+        resp_freq.ndim != 1
+        or not resp_freq.size
+        or not np.all(np.isfinite(resp_freq) & (resp_freq > 0))
+    ):
+        raise ValueError(
+            "resp_freq must contain one positive finite target in Hz per minute."
+        )
 
     median_crc = np.full(time_edr.shape, np.nan)
     for minute, target_hz in enumerate(resp_freq):

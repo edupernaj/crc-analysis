@@ -66,7 +66,9 @@ def read_ecgeasi_data(filepath: Path, fs: int) -> dict:
     return result
 
 
-def _read_ecg_table(filepath: Path, fs: int = 250, *, expected: str | None = None) -> dict:
+def _read_ecg_table(
+    filepath: Path, fs: int = 250, *, expected: str | None = None
+) -> dict:
     filepath = Path(filepath)
     if not filepath.exists():
         raise FileNotFoundError(f"File not found: {filepath}")
@@ -78,9 +80,13 @@ def _read_ecg_table(filepath: Path, fs: int = 250, *, expected: str | None = Non
         key for key, leads in ECG_FORMATS.items() if set(leads).issubset(data.columns)
     ]
     if not matches:
-        raise ValueError(f"No complete 12-lead or R/M/L set in columns: {list(data.columns)}")
+        raise ValueError(
+            f"No complete 12-lead or R/M/L set in columns: {list(data.columns)}"
+        )
     if len(matches) > 1:
-        raise ValueError("Ambiguous ECG header: both 12-lead and R/M/L sets are present.")
+        raise ValueError(
+            "Ambiguous ECG header: both 12-lead and R/M/L sets are present."
+        )
     config = matches[0]
     if expected is not None and config != expected:
         raise ValueError(f"Expected {expected} leads, found {config}.")

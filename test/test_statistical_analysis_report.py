@@ -9,7 +9,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 
-
 def test_plot_cold_effect_accepts_block_effects_dataframe(tmp_path: Path) -> None:
     results = {
         "block_effects": pd.DataFrame(

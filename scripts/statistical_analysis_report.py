@@ -917,7 +917,7 @@ def plot_cold_warm_effect_bars(
         edgecolor="black",
         linewidth=0.8,
         alpha=0.9,
-        zorder=2
+        zorder=2,
     )
     ax.errorbar(
         x,
@@ -928,7 +928,7 @@ def plot_cold_warm_effect_bars(
         elinewidth=1.5,
         capsize=7,
         capthick=1.5,
-        zorder=3
+        zorder=3,
     )
 
     ax.axhline(0.0, color="black", linestyle="--", linewidth=1.2, zorder=1)
@@ -941,7 +941,7 @@ def plot_cold_warm_effect_bars(
         "Cold-water effect on CRC by exposure period\n"
         "(green = significant, red = not significant)",
         fontsize=13,
-        fontweight="bold"
+        fontweight="bold",
     )
     ax.grid(axis="y", color="#b0b0b0", alpha=0.35, zorder=0)
 
@@ -950,7 +950,9 @@ def plot_cold_warm_effect_bars(
     if finite_values.size:
         span = max(float(np.ptp(finite_values)), 20.0)
         margin = 0.10 * span
-        ax.set_ylim(float(finite_values.min() - margin), float(finite_values.max() + margin))
+        ax.set_ylim(
+            float(finite_values.min() - margin), float(finite_values.max() + margin)
+        )
         label_offset = max(0.035 * span, 3.0)
     else:
         label_offset = 3.0
@@ -966,7 +968,7 @@ def plot_cold_warm_effect_bars(
             ha="center",
             va=vertical_alignment,
             fontsize=12,
-            fontweight="bold"
+            fontweight="bold",
         )
 
     fig.tight_layout()

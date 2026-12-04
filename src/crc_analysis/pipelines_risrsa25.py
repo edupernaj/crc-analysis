@@ -81,10 +81,10 @@ def crc_assessment_risrsa25(
         resp_freq_band=resp_band,
     )
     median_crc_resp = crc_wavelet.calculate_median_respfreq(
-        crc= crc_results["CRC"],
+        crc=crc_results["CRC"],
         freqs=crc_results["freqs"],
         time_edr=time_edr,
-        resp_freq=resp_freqs_band
+        resp_freq=resp_freqs_band,
     )
     tau_score, di_score = crc_wavelet.calculate_phase(
         CRC=crc_results["CRC"],

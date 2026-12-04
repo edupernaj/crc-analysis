@@ -8,7 +8,7 @@ from crc_analysis.crc.wavelet.average import PACED_BAND_HALF_WIDTH_HZ
 
 def plot_crc(
     CRC, time_edr, freqs, coi, HF, energy_crc, avg_CRC_HF, session_name
-) -> Figure:    
+) -> Figure:
     """Plot the CRC map, cone of influence, spectrum, and HF summary trace.
 
     Parameters
@@ -165,8 +165,17 @@ def plot_crc(
 
 
 def plot_crc_risrsa25(
-    CRC, time_edr, freqs, resp_band, coi, ridge, energy_crc, session_name,
-    *, median_crc_resp, resp_freqs_band,
+    CRC,
+    time_edr,
+    freqs,
+    resp_band,
+    coi,
+    ridge,
+    energy_crc,
+    session_name,
+    *,
+    median_crc_resp,
+    resp_freqs_band,
 ) -> Figure:
     """Plot the CRC map, cone of influence spectrum, and paced-breathing median CRC.
 
@@ -263,14 +272,28 @@ def plot_crc_risrsa25(
     ridge = np.asarray(ridge, dtype=float)
     valid = np.isfinite(ridge)
     ridge_hz = np.full(ridge.shape, np.nan)
-    starts, stops = np.flatnonzero(np.diff(valid, prepend=False, append=False)).reshape(-1, 2).T
+    starts, stops = (
+        np.flatnonzero(np.diff(valid, prepend=False, append=False)).reshape(-1, 2).T
+    )
     for start, stop in zip(starts, stops):
         rows = ridge[start:stop].astype(int)
-        ridge_hz[start:stop] = gaussian_filter1d(np.asarray(freqs, dtype=float)[rows], sigma=7)
+        ridge_hz[start:stop] = gaussian_filter1d(
+            np.asarray(freqs, dtype=float)[rows], sigma=7
+        )
     ax.plot(time_edr, ridge_hz, "g.-", markersize=2, linewidth=2, label="CRC ridge")
 
-    ax.axhline(resp_band[0], color="white", linestyle="--", label="Respiratory frequencies band")
-    ax.axhline(resp_band[1], color="white", linestyle="--", label="Respiratory frequencies band")
+    ax.axhline(
+        resp_band[0],
+        color="white",
+        linestyle="--",
+        label="Respiratory frequencies band",
+    )
+    ax.axhline(
+        resp_band[1],
+        color="white",
+        linestyle="--",
+        label="Respiratory frequencies band",
+    )
     ax.annotate(
         "Respiratory frequency band",
         xy=(time_edr[-1] - 60, resp_band[1] - 0.015),
@@ -318,8 +341,11 @@ def plot_crc_risrsa25(
     map_bounds = ax.get_position()
     cx = fig.add_axes([map_bounds.x0, 0.08, map_bounds.width, 0.22], sharex=ax)
     cx.plot(time_edr, median_crc_resp, color="firebrick", label="Median CRC")
-    cx.set(title=f"c) Median CRC within ±{PACED_BAND_HALF_WIDTH_HZ:g} Hz of the paced breathing rate",
-           xlabel="Time [s]", ylabel="Median CRC")
+    cx.set(
+        title=f"c) Median CRC within ±{PACED_BAND_HALF_WIDTH_HZ:g} Hz of the paced breathing rate",
+        xlabel="Time [s]",
+        ylabel="Median CRC",
+    )
     xmin, xmax = ax.get_xlim()
     for minute, target_hz in enumerate(resp_freqs_band):
         start = 60 * minute
@@ -329,11 +355,24 @@ def plot_crc_risrsa25(
         left, right = max(start, xmin), min(stop, xmax)
         if left < right:
             ax.hlines(
-                [target_hz - PACED_BAND_HALF_WIDTH_HZ, target_hz + PACED_BAND_HALF_WIDTH_HZ],
-                left, right, colors="cyan", linestyles="--", linewidth=1.5,
+                [
+                    target_hz - PACED_BAND_HALF_WIDTH_HZ,
+                    target_hz + PACED_BAND_HALF_WIDTH_HZ,
+                ],
+                left,
+                right,
+                colors="cyan",
+                linestyles="--",
+                linewidth=1.5,
                 label="Paced breathing band",
             )
-            cx.text((left + right) / 2, 0.96, f"{target_hz * 60:g} br/min",
-                    transform=cx.get_xaxis_transform(), ha="center", va="top",
-                    bbox=dict(facecolor="white", edgecolor="none", alpha=0.8, pad=1))
+            cx.text(
+                (left + right) / 2,
+                0.96,
+                f"{target_hz * 60:g} br/min",
+                transform=cx.get_xaxis_transform(),
+                ha="center",
+                va="top",
+                bbox=dict(facecolor="white", edgecolor="none", alpha=0.8, pad=1),
+            )
     return fig

@@ -1,5 +1,3 @@
-
-
 from pathlib import Path
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
@@ -21,6 +19,7 @@ PLOTS_FOLDER.mkdir(exist_ok=True)
 RESULTS_FOLDER = OUTPUT_FOLDER.joinpath("results")
 RESULTS_FOLDER.mkdir(exist_ok=True)
 
+
 def _save_fig(fig: Figure, file_name: str):
     """Save a diagnostic figure and release it from the Matplotlib registry."""
     if fig is None:
@@ -28,7 +27,8 @@ def _save_fig(fig: Figure, file_name: str):
     fig.savefig(PLOTS_FOLDER.joinpath(file_name), dpi=300, bbox_inches="tight")
     plt.close(fig)
 
-def main () -> None:
+
+def main() -> None:
     """
     Process the configured example for RIS RSA 25 data from Max Schneider
     """
@@ -39,7 +39,7 @@ def main () -> None:
         condition_name=CONDITION_NAME,
         fs_new=FS_NEW,
         resp_band=RESP_BAND,
-        resp_freqs_band= RESP_FREQS_BAND_EXPERIMENTAL,
+        resp_freqs_band=RESP_FREQS_BAND_EXPERIMENTAL,
         do_plot=True,
     )
     print("\nFiltered data shape:", results["filtered_data"].shape)

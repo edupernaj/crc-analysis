@@ -40,6 +40,7 @@ quantity and the transformation makes multiplicative differences easier to
 model and interpret. Because the power is strictly positive, the natural
 logarithm is used directly; no offset is added.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -69,6 +70,7 @@ TOTAL_SEGMENTS = N_RETAINED_SEGMENTS + 1
 FS_NEW = 4  # we resample the signal to a lower rate for downstream analysis.
 RESP_BAND = (0.05, 0.6)
 RESULTS_FOLDER = Path("output_RISRSA25/results")
+
 
 # ---------------------------------------------------------------------------
 # Small helper functions
@@ -286,8 +288,10 @@ def analyze_session(
 
     wavelet = result["crc_results"]
     result["median_wct_resp"] = crc_wavelet.calculate_median_respfreq(
-        crc=wavelet["wct"], freqs=wavelet["freqs"],
-        time_edr=result["time_edr"], resp_freq=RESP_FREQS_HZ,
+        crc=wavelet["wct"],
+        freqs=wavelet["freqs"],
+        time_edr=result["time_edr"],
+        resp_freq=RESP_FREQS_HZ,
     )
 
     rows: list[dict] = []
@@ -373,7 +377,9 @@ def generate_dataset(
     for session_name in experiment.sessions:
         for condition_name in EXPECTED_CONDITIONS:
             if condition_name not in experiment[session_name].conditions:
-                print(f"Skipping {session_name}: condition '{condition_name}' not found.")
+                print(
+                    f"Skipping {session_name}: condition '{condition_name}' not found."
+                )
                 failures.append(
                     {
                         "participant": str(session_name),
@@ -433,7 +439,9 @@ def generate_dataset(
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     failure_path = output_path.parent / "processing_failures.csv"
-    pd.DataFrame(failures, columns=["participant", "condition", "error_type", "error"]).to_csv(failure_path, index=False)
+    pd.DataFrame(
+        failures, columns=["participant", "condition", "error_type", "error"]
+    ).to_csv(failure_path, index=False)
     print(f"Processing failures/skips: {len(failures)}")
     print(f"Failure log: {failure_path}")
 
