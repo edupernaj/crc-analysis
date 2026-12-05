@@ -113,6 +113,7 @@ def crc_assessment_risrsa25(
             resp_freqs_band=resp_freqs_band,
             energy_crc=energy_crc,
             session_name=session_name,
+
         )
         fig_tau_DI = plot_tau_di.plot_tau_di(
             tau=tau_score, DI=di_score, time=time_edr, session_name=session_name
@@ -143,7 +144,6 @@ def crc_assessment_risrsa25(
         "fig_tau_DI": fig_tau_DI,
     }
 
-
 def rsa_assessment_risrsa25(
     data_root: Path,
     experiment_name: str,
@@ -163,18 +163,19 @@ def rsa_assessment_risrsa25(
     to return a diagnostic figure alongside the numerical results.
     """
     # Load validated, cached ECG condition
-    experiment = DataLoaderEcg12(experiment_name=experiment_name, data_root=data_root)
+    experiment = DataLoaderEcg12(
+        experiment_name=experiment_name,
+        data_root=data_root
+        )
     condition_data = experiment[session_name][condition_name]
     filtered_data = condition_data.ecg
 
     # Extract timestamp-aligned RR intervals
-    edr, time, resp_rate_bpm, feature_details = (
-        features_extraction.edr_extraction_simple(
-            ecg12=filtered_data,
-            fs=condition_data.fs,
-            output_fs=fs_new,
-            resp_band=resp_band,
-        )
+    edr, time, resp_rate_bpm, feature_details = features_extraction.edr_extraction_simple(
+        ecg12=filtered_data,
+        fs=condition_data.fs,
+        output_fs=fs_new,
+        resp_band=resp_band
     )
 
     rr_intervals = features_extraction.calculate_rr_intervals(
@@ -185,10 +186,12 @@ def rsa_assessment_risrsa25(
 
     # Calculate CWT from RR intervals
     rsa_results = rsa_wavelet.calculate_rsa(
-        rr_intervals=rr_intervals, time_rr=time, fs=fs_new
+        rr_intervals=rr_intervals,
+        time_rr=time,
+        fs=fs_new
     )
 
-    # Calculate energy RSA across frecuencies and median RSA for paced
+    # Calculate energy RSA across frecuencies and median RSA for paced 
     # breathing frequency
     ridge_rsa, energy_rsa = rsa_wavelet.calculate_ridge_rsa(
         rsa=rsa_results["power"],
@@ -206,16 +209,19 @@ def rsa_assessment_risrsa25(
 
     # Use the same protocol annotations as the CRC figure.
     if do_plot:
-        fig_rsa = plot_crc.plot_crc(
+        fig_rsa = plot_crc.plot_crc_risrsa25(
             CRC=rsa_results["power"],
             time_edr=time,
             freqs=rsa_results["freqs"],
+            resp_band=resp_band,
             coi=rsa_results["coi"],
+            ridge=ridge_rsa,
             energy_crc=energy_rsa,
-            avg_CRC_HF=median_rsa_resp,
+            session_name=session_name,
+            median_crc_resp=median_rsa_resp,
+            resp_freqs_band=resp_freqs_band,
             metric_label="RR wavelet power [ms²]",
             map_title="Respiratory HRV from RR intervals",
-            session_name=session_name,
         )
 
     else:
@@ -233,6 +239,7 @@ def rsa_assessment_risrsa25(
         "rr_intervals": rr_intervals,
         "rsa_results": rsa_results,
         "energy_rsa": energy_rsa,
+        "ridge_rsa": ridge_rsa,
         "median_rsa_resp": median_rsa_resp,
-        "fig_rsa": fig_rsa,
+        "fig_rsa": fig_rsa
     }

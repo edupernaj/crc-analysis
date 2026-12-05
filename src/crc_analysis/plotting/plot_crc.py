@@ -193,6 +193,8 @@ def plot_crc_risrsa25(
     *,
     median_crc_resp,
     resp_freqs_band,
+    metric_label="CRC",
+    map_title="Cardiorespiratory coupling through wavelet analysis",
 ) -> Figure:
     """Plot the CRC map, cone of influence spectrum, and paced-breathing median CRC.
 
@@ -332,7 +334,7 @@ def plot_crc_risrsa25(
                 "pain", xy=(i - 8, freqs.max() - 0.03), rotation=90, color="white"
             )
     ax.set(
-        title=f"a) Cardiorespiratory coupling through wavelet analysis - Session {session_name}",
+        title=f"a) {map_title} - Session {session_name}",
         ylabel="Frequency [Hz]",
         ylim=(min(freqs), max(freqs)),
         xlim=(min(time_edr), max(time_edr)),
@@ -352,14 +354,14 @@ def plot_crc_risrsa25(
         xytext=(energy_crc.max() - 25, resp_band[1] - 0.015),
         color="black",
     )
-    bx.set(title="b) Median CRC across frequencies", xlabel="Median CRC")
+    bx.set(title=f"b) Median {metric_label} across frequencies", xlabel="Median CRC")
 
     # Align the median trace with the map after the colorbar has taken its space.
     map_bounds = ax.get_position()
     cx = fig.add_axes([map_bounds.x0, 0.08, map_bounds.width, 0.22], sharex=ax)
     cx.plot(time_edr, median_crc_resp, color="firebrick", label="Median CRC")
     cx.set(
-        title=f"c) Median CRC within ±{PACED_BAND_HALF_WIDTH_HZ:g} Hz of the paced breathing rate",
+        title=f"c) Median {metric_label} within ±{PACED_BAND_HALF_WIDTH_HZ:g} Hz of the paced breathing rate",
         xlabel="Time [s]",
         ylabel="Median CRC",
     )
