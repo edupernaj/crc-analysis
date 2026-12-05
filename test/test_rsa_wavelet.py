@@ -24,10 +24,10 @@ def test_morlet_power_and_respiratory_summaries():
 
     rows = (freqs >= 0.15) & (freqs <= 0.25)
     for data in (wave, power):
-        _, trace, coherence, _ = calculate_median_rsa(
+        _, trace, _ = calculate_median_rsa(
             data, freqs=freqs, resp_freq=0.2, coi=result["coi"]
         )
-        assert coherence is None and np.isnan(trace[0])
+        assert np.isnan(trace[0])
         np.testing.assert_allclose(trace[interior], np.median(power[rows][:, interior], axis=0))
         ridge, _ = calculate_ridge_rsa(data, freqs, None, (0.05, 0.6))
         assert np.isfinite(ridge[interior]).all()

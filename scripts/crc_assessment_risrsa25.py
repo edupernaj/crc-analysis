@@ -4,7 +4,7 @@ from matplotlib.figure import Figure
 from crc_analysis.pipelines_risrsa25 import crc_assessment_risrsa25
 
 EXPERIMENT_NAME = "RIS RSA 25"
-SESSION_NAME = "p8"
+SESSION_NAME = "p08"
 CONDITION_NAME = "t1"
 
 FS_NEW = 4  # Uniform output rate for EDR, RR, and wavelet inputs.

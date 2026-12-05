@@ -10,6 +10,6 @@ data/*
 # Outputs to ignore
 output/*
 output_RISRSA25
-
+output_RespHRV
 # tests folder to ignore
 _test/*
