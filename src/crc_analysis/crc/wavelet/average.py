@@ -83,7 +83,9 @@ def calculate_average(
     high_freq = [max(0.04, resp_freq - 0.05), resp_freq + 0.05]
 
     # Identify the wavelet rows included in the HF summary.
-    freq_indices = np.where((freqs >= high_freq[0]) & (freqs <= high_freq[1]))[0]
+    lower = np.nextafter(high_freq[0], -np.inf)
+    upper = np.nextafter(high_freq[1], np.inf)
+    freq_indices = np.flatnonzero((freqs >= lower) & (freqs <= upper))
 
     details = {
         "resp_freq": resp_freq,

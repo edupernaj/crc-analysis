@@ -7,7 +7,8 @@ from crc_analysis.crc.wavelet.average import PACED_BAND_HALF_WIDTH_HZ
 
 
 def plot_crc(
-    CRC, time_edr, freqs, coi, HF, energy_crc, avg_CRC_HF, session_name
+    CRC, time_edr, freqs, coi, HF, energy_crc, avg_CRC_HF, session_name,
+    *, metric_label="CRC", map_title="Cardiorespiratory coupling through wavelet analysis",
 ) -> Figure:
     """Plot the CRC map, cone of influence, spectrum, and HF summary trace.
 
@@ -86,7 +87,7 @@ def plot_crc(
     fig.colorbar(
         pcm,
         ax=ax,
-        label="CRC",
+        label=metric_label,
         location="left",
         fraction=0.03,
         pad=0.065,
@@ -120,7 +121,7 @@ def plot_crc(
                 "pain", xy=(i - 8, freqs.max() - 0.03), rotation=90, color="white"
             )
     ax.set(
-        title=f"a) Cardiorespiratory coupling through wavelet analysis - Session {session_name}",
+        title=f"a) {map_title} - Session {session_name}",
         ylabel="Frequency [Hz]",
         ylim=(min(freqs), max(freqs)),
         xlim=(min(time_edr), max(time_edr)),
@@ -131,7 +132,7 @@ def plot_crc(
 
     # Secondary panel: frequency-wise mean CRC energy.
     bx = plt.axes(yPos, sharey=ax)
-    bx.plot(energy_crc, freqs, label="Energy of CRC")
+    bx.plot(energy_crc, freqs, label=f"Time-mean {metric_label}")
     bx.axhline(HF[0], color="black", linestyle="--", label="Narrow HF band")
     bx.axhline(HF[1], color="black", linestyle="--")
     bx.annotate(
@@ -140,11 +141,11 @@ def plot_crc(
         xytext=(energy_crc.max() - 25, HF[1] - 0.015),
         color="black",
     )
-    bx.set(title="b) Median CRC across frequencies", xlabel="Median CRC")
+    bx.set(title="b) Mean across time by frequency", xlabel=f"Mean {metric_label}")
 
     # Final panel: CRC trace in the selected respiratory band.
     cx = plt.axes(xPos, sharex=ax)
-    cx.plot(time_edr, avg_CRC_HF, label="Median CRC in narrow HF band", color="red")
+    cx.plot(time_edr, avg_CRC_HF, label=f"Median {metric_label} in narrow HF band", color="red")
     for i in times_change:
         cx.axvline(i, color="black", linestyle="--")
         if (i / 60) % 2 == 1:
@@ -159,7 +160,7 @@ def plot_crc(
                 "pain", xy=(i - 8, avg_CRC_HF.max() * 0.9), rotation=90, color="black"
             )
     cx.set(
-        title="c) Median CRC in narrow HF band", xlabel="Time [s]", ylabel="Median CRC"
+        title=f"c) Median {metric_label} in narrow HF band", xlabel="Time [s]", ylabel=f"Median {metric_label}"
     )
     return fig
 

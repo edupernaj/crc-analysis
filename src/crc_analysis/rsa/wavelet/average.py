@@ -18,38 +18,31 @@ def _as_power(rsa: np.ndarray) -> np.ndarray:
 
 def calculate_median_rsa(
     rsa: np.ndarray,
-    wct: np.ndarray | None = None,
     freqs: np.ndarray | None = None,
     resp_freq: float | None = None,
     coi: np.ndarray | None = None,
-) -> tuple:
+) -> tuple[np.ndarray, np.ndarray | None, dict]:
     """
     Collapse a Resp-HRV representation calculated with wavelet transform into
     frequency and respiratory-band summaries. Pass freqs and resp_freq in Hz
     by keyword. Returns mean power per frequency, median power per timestamp
-    within target ±0.05 Hz (lower bound at least 0.04 Hz), optional median
-    coherence, and band metadata. Optional coi masks the median traces where
-    the complete band exceeds the reliable period. WCT is accepted for callers
-    with a separate coherence map and is unnecessary for RR-only analysis.
-
+    within target ±0.05 Hz (lower bound at least 0.04 Hz), and band metadata. Optional coi masks the median traces where
+    the complete band exceeds the reliable period.
 
     """
 
     # Convert inputs before validating dimensions and frequency/time alignment.
     rsa = _as_power(rsa)
-    if wct is not None:
-        wct = np.asarray(wct, dtype=float)
+    
     freqs = np.asarray(freqs, dtype=float).ravel()
 
-    # Require one coherent time-frequency grid for RSA and WCT.
+    # Require one coherent time-frequency grid for RSA.
     if rsa.ndim != 2:
         raise ValueError("rsa must be a 2D array.")
     if freqs.ndim != 1:
         raise ValueError("freqs must be a 1D array.")
     if len(freqs) != rsa.shape[0]:
         raise ValueError("Length of freqs must match the number of rows in rsa.")
-    if wct is not None and wct.shape != rsa.shape:
-        raise ValueError("wct must have the same shape as rsa.")
     if not np.isfinite(freqs).all() or np.any(freqs <= 0):
         raise ValueError("freqs must contain finite positive values.")
     if resp_freq is None or not np.isfinite(resp_freq) or resp_freq <= 0:
@@ -91,7 +84,7 @@ def calculate_median_rsa(
 
     # A coarse wavelet grid may not contain any requested HF rows.
     if len(freq_indices) == 0:
-        return energy_rsa, None, None, details
+        return energy_rsa, None, details
 
     # A median across frequency rows is less sensitive to isolated noisy bins. The cone of
     # influence then removes time points where the complete requested band is contaminated.
@@ -109,15 +102,11 @@ def calculate_median_rsa(
         coi_valid &= coi_boundary_hz <= high_freq[0]
 
     avg_rsa_hf = np.nanmedian(rsa[freq_indices, :], axis=0)
-    avg_wct_hf = None
     avg_rsa_hf[~coi_valid] = np.nan
-    if wct is not None:
-        avg_wct_hf = np.nanmedian(wct[freq_indices, :], axis=0)
-        avg_wct_hf[~coi_valid] = np.nan
     details["n_coi_valid"] = int(np.count_nonzero(coi_valid))
     details["coi_valid_fraction"] = float(np.mean(coi_valid))
 
-    return energy_rsa, avg_rsa_hf, avg_wct_hf, details
+    return energy_rsa, avg_rsa_hf, details
 
 
 def calculate_ridge_rsa(

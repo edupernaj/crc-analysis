@@ -67,5 +67,4 @@ def calculate_rsa(
         "power": np.abs(cwt) ** 2,
         "freqs": freqs,
         "coi": coi,
-        "sj": sj,
     }
