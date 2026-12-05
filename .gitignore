@@ -11,5 +11,7 @@ data/*
 output/*
 output_RISRSA25
 output_RespHRV
+output_RespHRV_CPTPB
+
 # tests folder to ignore
 _test/*
