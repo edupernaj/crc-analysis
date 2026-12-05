@@ -33,7 +33,7 @@ def calculate_median_rsa(
 
     # Convert inputs before validating dimensions and frequency/time alignment.
     rsa = _as_power(rsa)
-    
+
     freqs = np.asarray(freqs, dtype=float).ravel()
 
     # Require one coherent time-frequency grid for RSA.
@@ -161,7 +161,7 @@ def calculate_ridge_rsa(
 def calculate_median_incremental_respfreq(
     rsa: np.ndarray,
     freqs: np.ndarray,
-    time_edr: np.ndarray,
+    time: np.ndarray,
     resp_freq: np.ndarray,
 ) -> np.ndarray:
     """Return the median Resp-HRV in the paced band around each minute's breathing target (±0.03 Hz).
@@ -174,17 +174,13 @@ def calculate_median_incremental_respfreq(
 
     rsa = _as_power(rsa)
     freqs = np.asarray(freqs, dtype=float)
-    time_edr = np.asarray(time_edr, dtype=float)
+    time = np.asarray(time, dtype=float)
     resp_freq = np.asarray(resp_freq, dtype=float)
-    if (
-        freqs.ndim != 1
-        or time_edr.ndim != 1
-        or rsa.shape != (freqs.size, time_edr.size)
-    ):
+    if freqs.ndim != 1 or time.ndim != 1 or rsa.shape != (freqs.size, time.size):
         raise ValueError(
             "Expected one Resp-HRV row per frequency and one column per timestamp."
         )
-    if not np.isfinite(freqs).all() or not np.isfinite(time_edr).all():
+    if not np.isfinite(freqs).all() or not np.isfinite(time).all():
         raise ValueError("freqs and time_edr must be finite.")
     if (
         resp_freq.ndim != 1
@@ -195,9 +191,9 @@ def calculate_median_incremental_respfreq(
             "resp_freq must contain one positive finite target in Hz per minute."
         )
 
-    median_rsa = np.full(time_edr.shape, np.nan)
+    median_rsa = np.full(time.shape, np.nan)
     for minute, target_hz in enumerate(resp_freq):
-        columns = (time_edr >= 60 * minute) & (time_edr < 60 * (minute + 1))
+        columns = (time >= 60 * minute) & (time < 60 * (minute + 1))
         rows = (freqs >= target_hz - PACED_BAND_HALF_WIDTH_HZ) & (
             freqs <= target_hz + PACED_BAND_HALF_WIDTH_HZ
         )

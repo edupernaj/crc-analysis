@@ -136,6 +136,7 @@ def crc_assessment(
         "fig_tau_DI": fig_tau_DI,
     }
 
+
 def rsa_assessment(
     data_root: Path,
     experiment_name: str,
@@ -155,19 +156,18 @@ def rsa_assessment(
     to return a diagnostic figure alongside the numerical results.
     """
     # Load validated, cached ECG condition
-    experiment = DataLoaderEcg12(
-        experiment_name=experiment_name,
-        data_root=data_root
-        )
+    experiment = DataLoaderEcg12(experiment_name=experiment_name, data_root=data_root)
     condition_data = experiment[session_name][condition_name]
     filtered_data = condition_data.ecg
 
     # Extract timestamp-aligned RR intervals
-    edr, time, resp_rate_bpm, feature_details = features_extraction.edr_extraction_simple(
-        ecg12=filtered_data,
-        fs=condition_data.fs,
-        output_fs=fs_new,
-        resp_band=resp_band
+    edr, time, resp_rate_bpm, feature_details = (
+        features_extraction.edr_extraction_simple(
+            ecg12=filtered_data,
+            fs=condition_data.fs,
+            output_fs=fs_new,
+            resp_band=resp_band,
+        )
     )
 
     rr_intervals = features_extraction.calculate_rr_intervals(
@@ -178,18 +178,16 @@ def rsa_assessment(
 
     # Calculate CWT from RR intervals
     rsa_results = rsa_wavelet.calculate_rsa(
-        rr_intervals=rr_intervals,
-        time_rr=time,
-        fs=fs_new
+        rr_intervals=rr_intervals, time_rr=time, fs=fs_new
     )
 
-    # Calculate energy RSA across frecuencies and median RSA for paced 
+    # Calculate energy RSA across frecuencies and median RSA for paced
     # breathing frequency
     energy_rsa, median_rsa_hf, rsa_details = rsa_wavelet.calculate_median_rsa(
         rsa=rsa_results["power"],
         freqs=rsa_results["freqs"],
         resp_freq=resp_freq,
-        coi=rsa_results["coi"]
+        coi=rsa_results["coi"],
     )
 
     # Use the same protocol annotations as the CRC figure.
@@ -224,5 +222,5 @@ def rsa_assessment(
         "energy_rsa": energy_rsa,
         "median_rsa_hf": median_rsa_hf,
         "rsa_details": rsa_details,
-        "fig_rsa": fig_rsa
+        "fig_rsa": fig_rsa,
     }

@@ -7,9 +7,9 @@ EXPERIMENT_NAME = "DRKS00034187"
 SESSION_NAME = "2"
 CONDITION_NAME = "CPT mit PB ohne Thermometer + Pumpe"
 
-FS_NEW = 4 #Uniform output rate for EDR, RR and wavelet extraction
+FS_NEW = 4  # Uniform output rate for EDR, RR and wavelet extraction
 RESP_BAND = (0.05, 0.6)
-RESP_FREQ = 0.2 # Protocol paced breathing respiratory frequency in Hz.
+RESP_FREQ = 0.2  # Protocol paced breathing respiratory frequency in Hz.
 
 OUTPUT_FOLDER = Path("output_RespHRV")
 OUTPUT_FOLDER.mkdir(exist_ok=True)
@@ -18,12 +18,14 @@ PLOTS_FOLDER.mkdir(exist_ok=True)
 results_crc_FOLDER = OUTPUT_FOLDER.joinpath("results_crc")
 results_crc_FOLDER.mkdir(exist_ok=True)
 
+
 def _save_fig(fig: Figure, file_name: str):
     """Save a diagnostic figure and release it from the Matplotlib registry."""
     if fig is None:
         return
     fig.savefig(PLOTS_FOLDER.joinpath(file_name), dpi=300, bbox_inches="tight")
     plt.close(fig)
+
 
 def main() -> None:
     """Process the configured example session and save diagnostic figures"""
@@ -41,7 +43,7 @@ def main() -> None:
 
     print("CRC RESULTS")
     print("\nFiltered data shape:", results_crc["filtered_data"].shape)
-    
+
     print("\nExtracted features (EDR and RR intervals):")
     print(" - EDR shape:", results_crc["edr"].shape)
     print(" - EDR times shape:", results_crc["time_edr"].shape)
@@ -72,12 +74,12 @@ def main() -> None:
         fs_new=FS_NEW,
         resp_band=RESP_BAND,
         resp_freq=RESP_FREQ,
-        do_plot=True
+        do_plot=True,
     )
 
     print("RESP-HRV RESULTS")
     print("\nFiltered data shape:", results_rsa["filtered_data"].shape)
-        
+
     print("\nExtracted features (EDR and RR intervals):")
     print(" - EDR shape:", results_rsa["edr"].shape)
     print(" - EDR times shape:", results_rsa["time_vector"].shape)
@@ -95,6 +97,7 @@ def main() -> None:
     _save_fig(results_rsa["fig_rsa"], f"RSA_session{SESSION_NAME}.png")
 
     print("")
+
 
 if __name__ == "__main__":
     main()

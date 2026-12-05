@@ -28,11 +28,15 @@ def test_morlet_power_and_respiratory_summaries():
             data, freqs=freqs, resp_freq=0.2, coi=result["coi"]
         )
         assert np.isnan(trace[0])
-        np.testing.assert_allclose(trace[interior], np.median(power[rows][:, interior], axis=0))
+        np.testing.assert_allclose(
+            trace[interior], np.median(power[rows][:, interior], axis=0)
+        )
         ridge, _ = calculate_ridge_rsa(data, freqs, None, (0.05, 0.6))
         assert np.isfinite(ridge[interior]).all()
         paced = calculate_median_incremental_respfreq(data, freqs, time, [0.1, 0.2])
         stage = (time >= 60) & (time < 120)
         band = (freqs >= 0.17) & (freqs <= 0.23)
-        np.testing.assert_allclose(paced[stage], np.median(power[band][:, stage], axis=0))
+        np.testing.assert_allclose(
+            paced[stage], np.median(power[band][:, stage], axis=0)
+        )
         assert np.isnan(paced[time >= 120]).all()

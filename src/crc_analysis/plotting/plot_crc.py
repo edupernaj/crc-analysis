@@ -7,8 +7,17 @@ from crc_analysis.crc.wavelet.average import PACED_BAND_HALF_WIDTH_HZ
 
 
 def plot_crc(
-    CRC, time_edr, freqs, coi, HF, energy_crc, avg_CRC_HF, session_name,
-    *, metric_label="CRC", map_title="Cardiorespiratory coupling through wavelet analysis",
+    CRC,
+    time_edr,
+    freqs,
+    coi,
+    HF,
+    energy_crc,
+    avg_CRC_HF,
+    session_name,
+    *,
+    metric_label="CRC",
+    map_title="Cardiorespiratory coupling through wavelet analysis",
 ) -> Figure:
     """Plot the CRC map, cone of influence, spectrum, and HF summary trace.
 
@@ -145,7 +154,12 @@ def plot_crc(
 
     # Final panel: CRC trace in the selected respiratory band.
     cx = plt.axes(xPos, sharex=ax)
-    cx.plot(time_edr, avg_CRC_HF, label=f"Median {metric_label} in narrow HF band", color="red")
+    cx.plot(
+        time_edr,
+        avg_CRC_HF,
+        label=f"Median {metric_label} in narrow HF band",
+        color="red",
+    )
     for i in times_change:
         cx.axvline(i, color="black", linestyle="--")
         if (i / 60) % 2 == 1:
@@ -160,7 +174,9 @@ def plot_crc(
                 "pain", xy=(i - 8, avg_CRC_HF.max() * 0.9), rotation=90, color="black"
             )
     cx.set(
-        title=f"c) Median {metric_label} in narrow HF band", xlabel="Time [s]", ylabel=f"Median {metric_label}"
+        title=f"c) Median {metric_label} in narrow HF band",
+        xlabel="Time [s]",
+        ylabel=f"Median {metric_label}",
     )
     return fig
 
