@@ -6,8 +6,12 @@ from crc_analysis import features_extraction
 from crc_analysis.input import DataLoaderEcg12
 import crc_analysis.crc.wavelet as crc_wavelet
 import crc_analysis.rsa.wavelet as rsa_wavelet
-from crc_analysis.crc.wavelet.average import PACED_BAND_HALF_WIDTH_HZ as CRC_HALF_WIDTH_HZ
-from crc_analysis.rsa.wavelet.average import PACED_BAND_HALF_WIDTH_HZ as RSA_HALF_WIDTH_HZ
+from crc_analysis.crc.wavelet.average import (
+    PACED_BAND_HALF_WIDTH_HZ as CRC_HALF_WIDTH_HZ,
+)
+from crc_analysis.rsa.wavelet.average import (
+    PACED_BAND_HALF_WIDTH_HZ as RSA_HALF_WIDTH_HZ,
+)
 from crc_analysis.plotting import plot_crc, plot_rr_edr, plot_tau_di
 
 
@@ -116,7 +120,6 @@ def crc_assessment_risrsa25(
             resp_freqs_band=resp_freqs_band,
             energy_crc=energy_crc,
             session_name=session_name,
-
         )
         fig_tau_DI = plot_tau_di.plot_tau_di(
             tau=tau_score, DI=di_score, time=time_edr, session_name=session_name
@@ -149,6 +152,7 @@ def crc_assessment_risrsa25(
         "fig_tau_DI": fig_tau_DI,
     }
 
+
 def rsa_assessment_risrsa25(
     data_root: Path,
     experiment_name: str,
@@ -168,19 +172,18 @@ def rsa_assessment_risrsa25(
     to return a diagnostic figure alongside the numerical results.
     """
     # Load validated, cached ECG condition
-    experiment = DataLoaderEcg12(
-        experiment_name=experiment_name,
-        data_root=data_root
-        )
+    experiment = DataLoaderEcg12(experiment_name=experiment_name, data_root=data_root)
     condition_data = experiment[session_name][condition_name]
     filtered_data = condition_data.ecg
 
     # Extract timestamp-aligned RR intervals
-    edr, time, resp_rate_bpm, feature_details = features_extraction.edr_extraction_simple(
-        ecg12=filtered_data,
-        fs=condition_data.fs,
-        output_fs=fs_new,
-        resp_band=resp_band
+    edr, time, resp_rate_bpm, feature_details = (
+        features_extraction.edr_extraction_simple(
+            ecg12=filtered_data,
+            fs=condition_data.fs,
+            output_fs=fs_new,
+            resp_band=resp_band,
+        )
     )
 
     rr_intervals = features_extraction.calculate_rr_intervals(
@@ -191,12 +194,10 @@ def rsa_assessment_risrsa25(
 
     # Calculate CWT from RR intervals
     rsa_results = rsa_wavelet.calculate_rsa(
-        rr_intervals=rr_intervals,
-        time_rr=time,
-        fs=fs_new
+        rr_intervals=rr_intervals, time_rr=time, fs=fs_new
     )
 
-    # Calculate energy RSA across frecuencies and median RSA for paced 
+    # Calculate energy RSA across frecuencies and median RSA for paced
     # breathing frequency
     ridge_rsa, energy_rsa = rsa_wavelet.calculate_ridge_rsa(
         rsa=rsa_results["power"],
@@ -250,5 +251,5 @@ def rsa_assessment_risrsa25(
         "resp_freq_band": resp_band,
         "resp_freqs_band": tuple(resp_freqs_band),
         "paced_band_half_width_hz": RSA_HALF_WIDTH_HZ,
-        "fig_rsa": fig_rsa
+        "fig_rsa": fig_rsa,
     }

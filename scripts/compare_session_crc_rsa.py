@@ -97,7 +97,9 @@ def main() -> None:
 
     _save_fig(results_rsa["fig_rsa"], f"RSA_session{SESSION_NAME}.png")
     comparison = plot_crc_rsa(
-        results_crc, results_rsa, title=f"{EXPERIMENT_NAME} · Session {SESSION_NAME} · {CONDITION_NAME}"
+        results_crc,
+        results_rsa,
+        title=f"{EXPERIMENT_NAME} · Session {SESSION_NAME} · {CONDITION_NAME}",
     )
     _save_fig(comparison, f"CRC_RSA_session{SESSION_NAME}.png")
 
