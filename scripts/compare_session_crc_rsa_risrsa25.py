@@ -6,6 +6,8 @@ from crc_analysis.pipelines_risrsa25 import (
     rsa_assessment_risrsa25,
 )
 
+from crc_analysis.plotting.plot_crc_rsa import plot_crc_rsa_risrsa25
+
 EXPERIMENT_NAME = "RIS RSA 25"
 SESSION_NAME = "p08"
 CONDITION_NAME = "t0"
@@ -105,6 +107,10 @@ def main() -> None:
     )
     print(" - Experimental paced breathing frequencies:", RESP_FREQS_BAND_EXPERIMENTAL)
 
+    comparison = plot_crc_rsa_risrsa25(
+        results_crc, results_rsa, title=f"{EXPERIMENT_NAME} · {SESSION_NAME} · {CONDITION_NAME}"
+    )
+    _save_fig(comparison, f"CRC_RSA_{SESSION_NAME}_{CONDITION_NAME}.png")
     _save_fig(results_rsa["fig_rsa"], f"RSA_session{SESSION_NAME}.png")
 
     print("")

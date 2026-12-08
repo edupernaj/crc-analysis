@@ -2,6 +2,7 @@ from pathlib import Path
 from matplotlib import pyplot as plt
 from matplotlib.figure import Figure
 from crc_analysis.pipelines import crc_assessment, rsa_assessment
+from crc_analysis.plotting.plot_crc_rsa import plot_crc_rsa
 
 EXPERIMENT_NAME = "DRKS00034187"
 SESSION_NAME = "2"
@@ -95,6 +96,10 @@ def main() -> None:
     print(" - HF band:", results_rsa["rsa_details"]["hf_band"])
 
     _save_fig(results_rsa["fig_rsa"], f"RSA_session{SESSION_NAME}.png")
+    comparison = plot_crc_rsa(
+        results_crc, results_rsa, title=f"{EXPERIMENT_NAME} · Session {SESSION_NAME} · {CONDITION_NAME}"
+    )
+    _save_fig(comparison, f"CRC_RSA_session{SESSION_NAME}.png")
 
     print("")
 
