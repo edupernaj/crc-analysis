@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from typing import Tuple
 
 from pathlib import Path
@@ -5,6 +6,8 @@ from crc_analysis import features_extraction
 from crc_analysis.input import DataLoaderEcg12
 import crc_analysis.crc.wavelet as crc_wavelet
 import crc_analysis.rsa.wavelet as rsa_wavelet
+from crc_analysis.crc.wavelet.average import PACED_BAND_HALF_WIDTH_HZ as CRC_HALF_WIDTH_HZ
+from crc_analysis.rsa.wavelet.average import PACED_BAND_HALF_WIDTH_HZ as RSA_HALF_WIDTH_HZ
 from crc_analysis.plotting import plot_crc, plot_rr_edr, plot_tau_di
 
 
@@ -15,7 +18,7 @@ def crc_assessment_risrsa25(
     condition_name: str,
     fs_new: float,
     resp_band: Tuple[float, float],
-    resp_freqs_band: list,
+    resp_freqs_band: Sequence[float],
     do_plot: bool = False,
 ):
     """Run the validated ECG-to-CRC pipeline for one session and condition.
@@ -138,6 +141,8 @@ def crc_assessment_risrsa25(
         "crc_ridge": ridge_crc,
         "median_crc_resp": median_crc_resp,
         "resp_freq_band": resp_band,
+        "resp_freqs_band": tuple(resp_freqs_band),
+        "paced_band_half_width_hz": CRC_HALF_WIDTH_HZ,
         "tau_score": tau_score,
         "di_score": di_score,
         "fig_crc": fig_crc,
@@ -151,15 +156,15 @@ def rsa_assessment_risrsa25(
     condition_name: str,
     fs_new: float,
     resp_band: Tuple[float, float],
-    resp_freqs_band: float,
+    resp_freqs_band: Sequence[float],
     do_plot: bool = False,
 ) -> dict:
-    """Estimate fixed-band respiratory HRV for one ECG recording.
+    """Estimate paced-band respiratory HRV for one ECG recording.
 
     The ECG feature extractor supplies beat locations and an aligned time grid.
     Only the RR intervals enter the CWT at the resampled rate ``fs_new``.
-    The returned median power trace uses the band around ``resp_freq`` (Hz)
-    and masks unreliable edges using the cone of influence. Set ``do_plot``
+    The median power trace follows one target in ``resp_freqs_band`` (Hz) per
+    protocol minute and is NaN outside the schedule. Set ``do_plot``
     to return a diagnostic figure alongside the numerical results.
     """
     # Load validated, cached ECG condition
@@ -220,6 +225,7 @@ def rsa_assessment_risrsa25(
             session_name=session_name,
             median_crc_resp=median_rsa_resp,
             resp_freqs_band=resp_freqs_band,
+            paced_half_width_hz=RSA_HALF_WIDTH_HZ,
             metric_label="RR wavelet power [ms²]",
             map_title="Respiratory HRV from RR intervals",
         )
@@ -241,5 +247,8 @@ def rsa_assessment_risrsa25(
         "energy_rsa": energy_rsa,
         "ridge_rsa": ridge_rsa,
         "median_rsa_resp": median_rsa_resp,
+        "resp_freq_band": resp_band,
+        "resp_freqs_band": tuple(resp_freqs_band),
+        "paced_band_half_width_hz": RSA_HALF_WIDTH_HZ,
         "fig_rsa": fig_rsa
     }
