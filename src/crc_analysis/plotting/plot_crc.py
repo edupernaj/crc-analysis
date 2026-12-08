@@ -193,6 +193,7 @@ def plot_crc_risrsa25(
     *,
     median_crc_resp,
     resp_freqs_band,
+    paced_half_width_hz=PACED_BAND_HALF_WIDTH_HZ,
     metric_label="CRC",
     map_title="Cardiorespiratory coupling through wavelet analysis",
 ) -> Figure:
@@ -361,7 +362,7 @@ def plot_crc_risrsa25(
     cx = fig.add_axes([map_bounds.x0, 0.08, map_bounds.width, 0.22], sharex=ax)
     cx.plot(time_edr, median_crc_resp, color="firebrick", label="Median CRC")
     cx.set(
-        title=f"c) Median {metric_label} within ±{PACED_BAND_HALF_WIDTH_HZ:g} Hz of the paced breathing rate",
+        title=f"c) Median {metric_label} within ±{paced_half_width_hz:g} Hz of the paced breathing rate",
         xlabel="Time [s]",
         ylabel="Median CRC",
     )
@@ -375,8 +376,8 @@ def plot_crc_risrsa25(
         if left < right:
             ax.hlines(
                 [
-                    target_hz - PACED_BAND_HALF_WIDTH_HZ,
-                    target_hz + PACED_BAND_HALF_WIDTH_HZ,
+                    target_hz - paced_half_width_hz,
+                    target_hz + paced_half_width_hz,
                 ],
                 left,
                 right,
