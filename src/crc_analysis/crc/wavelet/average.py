@@ -4,6 +4,21 @@ import numpy as np
 PACED_BAND_HALF_WIDTH_HZ = 0.04
 
 
+def mean_crc_by_frequency(crc: np.ndarray) -> np.ndarray:
+    """Average finite CRC values over all timestamps in each frequency row."""
+    crc = np.asarray(crc, dtype=float)
+    if crc.ndim != 2:
+        raise ValueError("crc must be a frequency-by-time array.")
+    finite = np.isfinite(crc)
+    counts = finite.sum(axis=1)
+    return np.divide(
+        np.sum(crc, axis=1, where=finite),
+        counts,
+        out=np.full(crc.shape[0], np.nan),
+        where=counts > 0,
+    )
+
+
 def calculate_average(
     crc: np.ndarray,
     wct: np.ndarray,
@@ -70,13 +85,7 @@ def calculate_average(
         coi_valid = np.isfinite(coi) & (coi > 0)
 
     # The frequency profile summarizes finite CRC energy over time.
-    valid_counts = np.sum(np.isfinite(crc), axis=1)
-    energy_crc = np.divide(
-        np.nansum(crc, axis=1),
-        valid_counts,
-        out=np.full(crc.shape[0], np.nan, dtype=float),
-        where=valid_counts > 0,
-    )
+    energy_crc = mean_crc_by_frequency(crc)
 
     # Use a narrow band around the measured or expected respiration frequency.
     low_freq = [0.04, max(0.04, resp_freq - 0.05)]
@@ -150,13 +159,7 @@ def calculate_ridge(
         raise ValueError("coi must have one value per time point in crc.")
 
     finite = np.isfinite(crc)
-    counts = finite.sum(axis=1)
-    energy_crc = np.divide(
-        np.sum(crc, axis=1, where=finite),
-        counts,
-        out=np.full(freqs.size, np.nan),
-        where=counts > 0,
-    )
+    energy_crc = mean_crc_by_frequency(crc)
     ridge_indices = np.full(crc.shape[1], np.nan)
     band_rows = np.flatnonzero((freqs >= band[0]) & (freqs <= band[1]))
     if band_rows.size and finite.any():
