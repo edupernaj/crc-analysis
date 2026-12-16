@@ -235,9 +235,6 @@ def summarize_segment(
     recording_start = float(time[0])
     segment_start = recording_start + (segment_number - 1) * segment_duration_s
     segment_end = segment_start + segment_duration_s
-    buffered_start = segment_start + transition_buffer_s
-    buffered_end = segment_end - transition_buffer_s
-
     analysis_start = segment_start + transition_buffer_s
     analysis_end = segment_end - transition_buffer_s
     mask = (time >= analysis_start) & (time < analysis_end)

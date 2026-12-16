@@ -1,20 +1,26 @@
-# py-crcrsa
+# crc-analysis
 
-`py-crcrsa` provides wavelet analysis of cardiorespiratory coupling (CRC)
+This research repository provides wavelet analysis of cardiorespiratory coupling (CRC)
 from aligned RR intervals and ECG-derived respiration (EDR), and respiratory
 heart rate variability from RR intervals alone. The Python import name is
 `crc_analysis`. The software is distributed under the MIT license.
 
-## First-release API
+## Installation
 
-Install the development version from this checkout with Python 3.14 or newer:
+Use Python 3.14 or newer. From the repository root, run
 
 ```sh
 python -m pip install .
 ```
 
+Use `poetry install` for the experiment scripts, reporting dependencies and tests.
+
+## Quickstart
+
 The following example models three minutes of breathing at 12 breaths/min.
-RR intervals are in milliseconds. Both signals share a uniform time grid in seconds.
+Supply finite, one-dimensional RR intervals in milliseconds and EDR samples
+on the same uniform time grid in seconds. Here `fs` is the resampled signal
+rate in Hz. Both signals must have nonzero variance.
 
 ```python
 import numpy as np
@@ -35,7 +41,13 @@ figure.savefig("crc-spectrum.png")
 ```
 
 `crc["CRC"]` and `rsa["power"]` each have one row per frequency and one
-column per timestamp. The CRC figure pairs the colormap with the **mean CRC
+column per timestamp. In this example both arrays have shape `(60, 720)`,
+with a peak near 0.2 Hz. CRC standardizes each input over the full recording
+and computes `abs(XWT)**2 * abs(WCT)`. The RR-only transform subtracts the
+mean RR interval and preserves local wavelet power in ms².
+
+The example saves `crc-spectrum.png` in the working directory.
+The CRC figure pairs the colormap with the **mean CRC
 over time at each frequency**, called `energy_crc` in the study pipelines.
 Shading marks the cone-of-influence edge region on the map. The frequency
 profile includes all finite timestamps.
@@ -61,8 +73,11 @@ This package was started to analyse a series of experimental data collected with
 The package also provides ECG loading and filtering, feature extraction, and study-specific analysis pipelines. The repository scripts use those pipelines for batch processing, protocol-specific figures, and statistical reports.
 
 ## Work with the repository
-Simply clone this repository.
-To install the package along with its dependencies:
+
+From the [source repository](https://github.com/edupernaj/crc-analysis),
+install the package, development tools and reporting dependencies with Poetry.
+The `reports` dependency group supplies Statsmodels and Patsy for the study scripts.
+
 ```sh
 poetry install
 ```
@@ -75,10 +90,11 @@ poetry run ruff check
 
 To run the tests:
 ```sh
-PYTHONPATH=scripts:src MPLBACKEND=Agg poetry run pytest
+poetry run pytest
 ```
 
-To run the examples:
+The study scripts require local recordings. The ECG pipelines assume a
+250 Hz input sampling rate. With the appropriate dataset and session selected, run
 
 ```sh
 poetry run python scripts/crc_assessment.py
@@ -114,15 +130,20 @@ estimate uses the prescribed or supplied respiratory frequency to select
 wavelet bins. Independent respiration data are needed to establish that the
 participant actually followed the breathing target.
 
+This example simulates seven one-minute stages with a continuous respiratory phase.
+
 ```python
 import numpy as np
 from crc_analysis.rsa.wavelet import calculate_rsa, calculate_median_incremental_respfreq
 
-# From a RIS RSA25 pipeline result generated with fs_new=4.
-time = results["time_edr"]
-rr = calculate_rsa(results["rr_intervals"], time, fs=4)
+fs = 4
+targets_hz = np.arange(6, 19, 2) / 60
+frequency = np.repeat(targets_hz, 60 * fs)
+time = np.arange(frequency.size) / fs
+phase = 2 * np.pi * np.cumsum(frequency) / fs
+rr = calculate_rsa(900 + 40 * np.sin(phase), time, fs)
 paced_power = calculate_median_incremental_respfreq(
-    rr["power"], rr["freqs"], time, np.arange(6, 19, 2) / 60
+    rr["power"], rr["freqs"], time, targets_hz
 )
 ```
 

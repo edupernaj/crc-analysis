@@ -1,4 +1,6 @@
 .venv
+/dist/
+/py-crcrsa/
 __pycache__
 .vscode
 .DS_Store

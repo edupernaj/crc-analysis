@@ -1,5 +1,5 @@
 [project]
-name = "py-crcrsa"
+name = "crc-analysis"
 version = "0.1.0"
 description = "Wavelet analysis of cardiorespiratory coupling and respiratory heart rate variability"
 authors = [
@@ -15,9 +15,7 @@ dependencies = [
     "numpy (>=2.5.0,<3.0.0)",
     "pycwt (>=0.5.0b0,<0.6.0)",
     "matplotlib (>=3.7,<4)",
-    "pandas (>=3.0.3,<4.0.0)",
-    "statsmodels (>=0.14.6,<0.15.0)",
-    "patsy (>=1.0.1,<2.0.0)"
+    "pandas (>=3.0.3,<4.0.0)"
 ]
 
 [project.urls]
@@ -27,10 +25,18 @@ Repository = "https://github.com/edupernaj/crc-analysis"
 packages = [{include = "crc_analysis", from = "src"}]
 
 [dependency-groups]
+reports = [
+    "statsmodels (>=0.14.6,<0.15.0)",
+    "patsy (>=1.0.1,<2.0.0)"
+]
 dev = [
     "ruff (>=0.15.20,<0.16.0)",
     "pytest (>=9.1.1,<10.0.0)"
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["test"]
+pythonpath = ["scripts"]
 
 [build-system]
 requires = ["poetry-core>=2.2.0,<3.0.0"]
