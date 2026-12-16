@@ -1,25 +1,30 @@
 [project]
-name = "crc-analysis"
+name = "py-crcrsa"
 version = "0.1.0"
-description = "Python package for non-stationary CRC assessment"
+description = "Wavelet analysis of cardiorespiratory coupling and respiratory heart rate variability"
 authors = [
     {name = "Jose Eduardo Perez Najar"}
 ]
-license = "All rights reserved"
+license = "MIT"
+license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.14"
-packages = [
-    {include = "crc_analysis", from = "src"}
-]
 
 dependencies = [
     "scipy (>=1.18.0,<2.0.0)",
     "numpy (>=2.5.0,<3.0.0)",
     "pycwt (>=0.5.0b0,<0.6.0)",
+    "matplotlib (>=3.7,<4)",
     "pandas (>=3.0.3,<4.0.0)",
     "statsmodels (>=0.14.6,<0.15.0)",
     "patsy (>=1.0.1,<2.0.0)"
 ]
+
+[project.urls]
+Repository = "https://github.com/edupernaj/crc-analysis"
+
+[tool.poetry]
+packages = [{include = "crc_analysis", from = "src"}]
 
 [dependency-groups]
 dev = [
@@ -28,5 +33,5 @@ dev = [
 ]
 
 [build-system]
-requires = ["poetry-core>=2.0.0,<3.0.0"]
+requires = ["poetry-core>=2.2.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"

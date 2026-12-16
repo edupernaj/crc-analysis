@@ -1,4 +1,46 @@
-# `crc-analysis` python package for non-stationary CRC assessment
+# py-crcrsa
+
+`py-crcrsa` provides wavelet analysis of cardiorespiratory coupling (CRC)
+from aligned RR intervals and ECG-derived respiration (EDR), and respiratory
+heart rate variability from RR intervals alone. The Python import name is
+`crc_analysis`. The software is distributed under the MIT license.
+
+## First-release API
+
+Install the development version from this checkout with Python 3.14 or newer:
+
+```sh
+python -m pip install .
+```
+
+The following example models three minutes of breathing at 12 breaths/min.
+RR intervals are in milliseconds. Both signals share a uniform time grid in seconds.
+
+```python
+import numpy as np
+from crc_analysis.crc.wavelet import calculate_crc
+from crc_analysis.rsa.wavelet import calculate_rsa
+from crc_analysis.plotting import plot_crc_spectrum
+
+fs = 4  # Hz
+time_s = np.arange(180 * fs) / fs
+rng = np.random.default_rng(42)
+edr = np.sin(2 * np.pi * 0.2 * time_s) + 0.2 * rng.normal(size=time_s.size)
+rr_ms = 900 + 40 * edr + 15 * rng.normal(size=time_s.size)
+
+crc = calculate_crc(rr_ms, edr, time_s, fs)
+rsa = calculate_rsa(rr_ms, time_s, fs)
+figure = plot_crc_spectrum(crc, time_s)
+figure.savefig("crc-spectrum.png")
+```
+
+`crc["CRC"]` and `rsa["power"]` each have one row per frequency and one
+column per timestamp. The CRC figure pairs the colormap with the **mean CRC
+over time at each frequency**, called `energy_crc` in the study pipelines.
+Shading marks the cone-of-influence edge region on the map. The frequency
+profile includes all finite timestamps.
+
+## Research background
 
 Cardiorespiratory coupling (CRC) is the reciprocal interaction between the cardiovascular and respiratory systems, reflecting a bidirectional synchronization of heart rate and breathing rhythms.  It is primarily mediated by the autonomic nervous system and brainstem networks, with respiratory sinus arrhythmia (RSA) being the most common manifestation, where heart rate increases during inspiration and decreases during expiration.
 
@@ -16,9 +58,9 @@ This package was started to analyse a series of experimental data collected with
 
 ## What is this package?
 
-This Python package takes **raw ECG data** and provides the complete processing pipeline: data loading and filtering, feature extraction, wavelet analysis, calculation of the **CRC metric**, and statistical analysis of the resulting CRC values. The goal is to provide a reproducible way to investigate how strongly **heart and breathing activity are coupled**.
+The package also provides ECG loading and filtering, feature extraction, and study-specific analysis pipelines. The repository scripts use those pipelines for batch processing, protocol-specific figures, and statistical reports.
 
-## Use the package
+## Work with the repository
 Simply clone this repository.
 To install the package along with its dependencies:
 ```sh
@@ -86,7 +128,7 @@ paced_power = calculate_median_incremental_respfreq(
 
 The complex Morlet coefficients are available as `rr["CWT"]`. Local power
 uses both quadratures: `abs(CWT)**2 = CWT.real**2 + CWT.imag**2`. The
-paced trace takes the median local power within ±0.03 Hz at each timestamp,
+paced trace takes the median local power within ±0.04 Hz at each timestamp,
 with NaN outside the schedule. It measures local wavelet power in ms²;
 band-integrated HRV variance requires a separate scale-weighted calculation.
 The fixed-target helper `calculate_median_rsa` accepts the cone of influence
