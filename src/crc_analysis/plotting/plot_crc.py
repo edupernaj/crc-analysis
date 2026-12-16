@@ -3,7 +3,50 @@ from matplotlib.figure import Figure
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
-from crc_analysis.crc.wavelet.average import PACED_BAND_HALF_WIDTH_HZ
+from crc_analysis.crc.wavelet.average import (
+    PACED_BAND_HALF_WIDTH_HZ,
+    mean_crc_by_frequency,
+)
+
+
+def plot_crc_spectrum(crc_result: dict, time_s: np.ndarray) -> Figure:
+    """Plot a calculate_crc result and its time-mean CRC on a shared frequency axis.
+
+    Pass the same timestamps in seconds as supplied to calculate_crc. Shading
+    marks edge-affected values below the cone-of-influence boundary. The profile
+    includes all finite timestamps, matching the pipeline's energy_crc.
+    """
+    crc = np.asarray(crc_result["CRC"], dtype=float)
+    freqs = np.asarray(crc_result["freqs"], dtype=float)
+    coi = np.asarray(crc_result["coi"], dtype=float)
+    time_s = np.asarray(time_s, dtype=float)
+    if freqs.ndim != 1 or time_s.ndim != 1 or crc.shape != (freqs.size, time_s.size):
+        raise ValueError(
+            "Expected one CRC row per frequency and one column per timestamp."
+        )
+    if coi.shape != time_s.shape:
+        raise ValueError("Expected one cone-of-influence period per timestamp.")
+
+    fig, (map_ax, profile_ax) = plt.subplots(
+        1, 2, sharey=True, width_ratios=(4, 1), figsize=(10, 4), layout="constrained"
+    )
+    mesh = map_ax.pcolormesh(time_s, freqs, crc, shading="auto", cmap="viridis")
+    fig.colorbar(mesh, ax=map_ax, label="CRC")
+    lower, upper = freqs.min(), freqs.max()
+    boundary_hz = np.divide(1.0, coi, out=np.full_like(coi, np.inf), where=coi > 0)
+    map_ax.fill_between(
+        time_s, lower, np.clip(boundary_hz, lower, upper), color="white", alpha=0.25
+    )
+    map_ax.plot(time_s, boundary_hz, color="white", linestyle="--", linewidth=1)
+    map_ax.set(
+        title="Cardiorespiratory coupling",
+        xlabel="Time [s]",
+        ylabel="Frequency [Hz]",
+        ylim=(lower, upper),
+    )
+    profile_ax.plot(mean_crc_by_frequency(crc), freqs)
+    profile_ax.set(title="Frequency profile", xlabel="Time-mean CRC")
+    return fig
 
 
 def plot_crc(
