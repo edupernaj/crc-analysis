@@ -2,15 +2,24 @@ import numpy as np
 import pycwt as wavelet
 
 
+def _standardize(signal: np.ndarray, name: str) -> np.ndarray:
+    """Match PyCWT's population standard deviation for a single recording."""
+    std = signal.std(ddof=0)
+    if np.all(signal == signal[0]) or std == 0 or not np.isfinite(std):
+        raise ValueError(f"{name} must have a finite, nonzero standard deviation.")
+    return (signal - signal.mean()) / std
+
+
 def calculate_crc(
     rr_intervals: np.ndarray, edr: np.ndarray, time_edr: np.ndarray, fs: float
 ) -> dict:
     """Estimate time-varying cardiorespiratory coupling with wavelets.
 
     The function combines cross-wavelet magnitude and wavelet coherence as
-    ``CRC = |XWT|² × |WCT|``. Inputs must be finite, aligned, and uniformly sampled;
-    these checks prevent malformed field-recording segments from reaching PyCWT. If
-    PyCWT's XWT branch fails, a direct CWT product is used and the fallback is recorded.
+    ``CRC = |XWT|² × |WCT|``. RR and EDR must be finite, nonconstant, aligned,
+    and uniformly sampled. Each signal is standardized over the full recording
+    before both transforms. If PyCWT's XWT fails, the direct CWT product uses
+    the same standardized signals and the fallback is recorded.
 
     CRC = |XWT|^2 * |WCT| according to Li et al. (2023) "A novel dynamic cardiorespiratory coupling
     quantification method reveals the effect of aging on the autonomic nervous system"
@@ -32,12 +41,14 @@ def calculate_crc(
         Dictionary containing CRC, coherence, phase, frequencies, cone of influence,
         XWT, and XWT method/error metadata.
     """
-    # Normalize arrays before validating their alignment and sampling assumptions.
+    # Convert inputs before validating their alignment and sampling assumptions.
     rr_intervals = np.asarray(rr_intervals, dtype=float)
     edr = np.asarray(edr, dtype=float)
     time_edr = np.asarray(time_edr, dtype=float)
 
     # PyCWT cannot interpret short, misaligned, or missing-value inputs safely.
+    if rr_intervals.ndim != 1 or edr.ndim != 1 or time_edr.ndim != 1:
+        raise ValueError("rr_intervals, edr and time_edr must be one-dimensional.")
     if len(rr_intervals) < 2 or len(time_edr) < 2 or len(edr) < 2:
         raise ValueError("Not enough valid data points for wavelet analysis.")
     if len(rr_intervals) != len(edr):
@@ -53,6 +64,10 @@ def calculate_crc(
     if not np.allclose(np.diff(time_edr), 1.0 / fs, rtol=1e-3, atol=1e-6):
         raise ValueError("time_edr must be uniformly sampled at the supplied fs.")
 
+    # Standardize once so the direct CWT fallback uses the same scale as PyCWT.
+    rr_z = _standardize(rr_intervals, "rr_intervals")
+    edr_z = _standardize(edr, "edr")
+
     # Fixed Morlet and frequency-grid parameters used by the CRC definition.
     mother = wavelet.Morlet(6)
     dt = 1 / fs  # Time step based on the sampling frequency
@@ -66,8 +81,9 @@ def calculate_crc(
     J = int(np.ceil(np.log2(f_max / f_min) / dj))
 
     # Wavelet coherence supplies the shared time-frequency strength term.
-    wct, awct, coi, freq, sig = wavelet.wct(
-        rr_intervals, edr, dt=dt, dj=dj, s0=S0, J=J, wavelet=mother, sig=False
+    transform = dict(dt=dt, dj=dj, s0=S0, J=J, wavelet=mother)
+    wct, awct, coi, freq, _ = wavelet.wct(
+        rr_z, edr_z, normalize=False, sig=False, **transform
     )
 
     # Calculate the cross-wavelet spectrum between RR intervals and EDR.
@@ -78,16 +94,12 @@ def calculate_crc(
     xwt_method = "pycwt.xwt"
     xwt_error = None
     try:
-        xwt, coi_xwt, freq_xwt, sig_xwt = wavelet.xwt(
-            rr_intervals, edr, dt=dt, dj=dj, s0=S0, J=J, wavelet=mother
-        )
+        xwt, *_ = wavelet.xwt(rr_z, edr_z, normalize=False, **transform)
     except Exception as exc:
         xwt_method = "direct_cwt_fallback"
         xwt_error = f"{type(exc).__name__}: {exc}"
-        w1, _, _, _, _, _ = wavelet.cwt(
-            rr_intervals, dt, dj=dj, s0=S0, J=J, wavelet=mother
-        )
-        w2, _, _, _, _, _ = wavelet.cwt(edr, dt, dj=dj, s0=S0, J=J, wavelet=mother)
+        w1, *_ = wavelet.cwt(rr_z, **transform)
+        w2, *_ = wavelet.cwt(edr_z, **transform)
         xwt = w1 * np.conjugate(w2)
 
     # Combine cross-wavelet energy and coherence into the CRC strength metric.
