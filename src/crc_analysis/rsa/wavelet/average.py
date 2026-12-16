@@ -164,7 +164,7 @@ def calculate_median_incremental_respfreq(
     time: np.ndarray,
     resp_freq: np.ndarray,
 ) -> np.ndarray:
-    """Return the median Resp-HRV in the paced band around each minute's breathing target (±0.03 Hz).
+    """Return the median Resp-HRV in the paced band around each minute's breathing target (±0.04 Hz).
 
     Supply one target in Hz per minute, e.g. np.arange(6, 19, 2) / 60.
     time_edr is in seconds relative to protocol onset. Each output sample

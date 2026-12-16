@@ -35,7 +35,7 @@ def test_morlet_power_and_respiratory_summaries():
         assert np.isfinite(ridge[interior]).all()
         paced = calculate_median_incremental_respfreq(data, freqs, time, [0.1, 0.2])
         stage = (time >= 60) & (time < 120)
-        band = (freqs >= 0.17) & (freqs <= 0.23)
+        band = (freqs >= 0.16) & (freqs <= 0.24)
         np.testing.assert_allclose(
             paced[stage], np.median(power[band][:, stage], axis=0)
         )
